@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yes or No?</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: #0f0f0f;
+      padding: 2rem 1rem;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 500;
+      color: #f0f0f0;
+      margin-bottom: 2rem;
+      letter-spacing: -0.5px;
+    }
+    .wheel-wrap {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      margin-bottom: 2rem;
+    }
+    canvas { border-radius: 50%; display: block; }
+    .needle {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 34px solid #f0f0f0;
+      z-index: 10;
+    }
+    .btn {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px 40px;
+      font-size: 16px;
+      font-weight: 500;
+      color: #f0f0f0;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #2a2a2a; }
+    .btn:disabled { opacity: 0.35; cursor: default; }
+    .result {
+      margin-top: 1.5rem;
+      font-size: 2rem;
+      font-weight: 500;
+      min-height: 48px;
+      color: #f0f0f0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>Yes or No?</h1>
+
+  <div class="wheel-wrap">
+    <div class="needle"></div>
+    <canvas id="wheel" width="300" height="300"></canvas>
+  </div>
+
+  <button class="btn" id="spinBtn" onclick="spin()">Spin</button>
+  <div class="result" id="result"></div>
+
+  <script>
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+
+    const segments = ['Yes', 'No', 'Yes', 'No', 'Yes', 'No', 'Yes', 'No'];
+    const colors   = ['#0f6e56','#712b13','#0f6e56','#712b13',
+                      '#0f6e56','#712b13','#0f6e56','#712b13'];
+    const total = segments.length;
+    const arc   = (2 * Math.PI) / total;
+    let currentAngle = 0;
+    let spinning = false;
+
+    function drawWheel(angle) {
+      ctx.clearRect(0, 0, 300, 300);
+      const cx = 150, cy = 150, r = 140;
+
+      for (let i = 0; i < total; i++) {
+        const start = angle + i * arc;
+        const end   = start + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = colors[i];
+        ctx.fill();
+        ctx.strokeStyle = '#0f0f0f';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#e0e0e0';
+        ctx.font = 'bold 20px system-ui, sans-serif';
+        ctx.fillText(segments[i], r - 16, 7);
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#2a2a2a';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, 0, 2 * Math.PI);
+      ctx.fillStyle = '#1e1e1e';
+      ctx.fill();
+      ctx.strokeStyle = '#444';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    drawWheel(0);
+
+    function ease(t) { return 1 - Math.pow(1 - t, 4); }
+
+    function spin() {
+      if (spinning) return;
+      spinning = true;
+      document.getElementById('spinBtn').disabled = true;
+      document.getElementById('result').textContent = '';
+
+      const extraSpins  = 5 + Math.floor(Math.random() * 5);
+      const randomAngle = Math.random() * 2 * Math.PI;
+      const target      = currentAngle + extraSpins * 2 * Math.PI + randomAngle;
+      const duration    = 3000 + Math.random() * 1200;
+      const start       = performance.now();
+      const startAngle  = currentAngle;
+
+      function frame(now) {
+        const elapsed = now - start;
+        const t = Math.min(elapsed / duration, 1);
+        currentAngle = startAngle + (target - startAngle) * ease(t);
+        drawWheel(currentAngle);
+
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          currentAngle = target % (2 * Math.PI);
+          spinning = false;
+          document.getElementById('spinBtn').disabled = false;
+
+          const normalised = (2 * Math.PI - (currentAngle % (2 * Math.PI))) % (2 * Math.PI);
+          const idx    = Math.floor(((normalised + arc / 2) % (2 * Math.PI)) / arc) % total;
+          const answer = segments[idx];
+          document.getElementById('result').textContent = answer === 'Yes' ? '✅  Yes!' : '❌  No!';
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+  </script>
+</body>
+</html>
